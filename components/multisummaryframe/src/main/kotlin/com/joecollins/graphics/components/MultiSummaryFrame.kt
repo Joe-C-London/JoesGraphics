@@ -26,6 +26,7 @@ class MultiSummaryFrame(
     notesPublisher: Flow.Publisher<out String?>? = null,
     progressLabel: Flow.Publisher<out String?>? = null,
     borderColorPublisher: Flow.Publisher<out Color>? = null,
+    private val headerColumnSize: Int = 3,
 ) : GraphicsFrame(
     headerPublisher = headerPublisher,
     notesPublisher = notesPublisher,
@@ -82,11 +83,11 @@ class MultiSummaryFrame(
                 val numCells = entries.map { it.panels.size }
                     .fold(0) { a, b -> max(a, b) }
                 headerLabel.setLocation(0, 1)
-                headerLabel.setSize(width * 3 / (3 + numCells), height - 3)
+                headerLabel.setSize(width * headerColumnSize / (headerColumnSize + numCells), height - 3)
                 for (i in panels.indices) {
                     val panel = panels[i]
-                    panel.setLocation(width * (3 + i) / (3 + numCells) + 1, 1)
-                    panel.setSize(width / (3 + numCells) - 2, height - 3)
+                    panel.setLocation(width * (headerColumnSize + i) / (headerColumnSize + numCells) + 1, 1)
+                    panel.setSize(width / (headerColumnSize + numCells) - 2, height - 3)
                 }
             }
         }

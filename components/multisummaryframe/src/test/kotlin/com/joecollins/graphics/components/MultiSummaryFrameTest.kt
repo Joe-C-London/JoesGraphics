@@ -395,4 +395,71 @@ class MultiSummaryFrameTest {
         frame.setSize(512, 256)
         compareRendering("MultiSummaryFrame", "DiffColCounts", frame)
     }
+
+    @Test
+    fun testRenderShorterHeaderColumn() {
+        val frame = MultiSummaryFrame(
+            headerPublisher = "SEATS BY REGION".asOneTimePublisher(),
+            headerColumnSize = 1,
+            rowsPublisher = listOf(
+                MultiSummaryFrame.Row(
+                    "ATLANTIC",
+                    listOf(
+                        Pair(Color.RED, "26"),
+                        Pair(Color.BLUE, "4"),
+                        Pair(Color.ORANGE, "1"),
+                        Pair(Color.CYAN.darker(), "0"),
+                        Pair(Color.GREEN.darker(), "1"),
+                        Pair(Color.GRAY, "0"),
+                    ),
+                ),
+                MultiSummaryFrame.Row(
+                    "QU\u00c9BEC",
+                    listOf(
+                        Pair(Color.RED, "35"),
+                        Pair(Color.BLUE, "10"),
+                        Pair(Color.ORANGE, "1"),
+                        Pair(Color.CYAN.darker(), "32"),
+                        Pair(Color.GREEN.darker(), "0"),
+                        Pair(Color.GRAY, "0"),
+                    ),
+                ),
+                MultiSummaryFrame.Row(
+                    "ONTARIO",
+                    listOf(
+                        Pair(Color.RED, "79"),
+                        Pair(Color.BLUE, "36"),
+                        Pair(Color.ORANGE, "6"),
+                        Pair(Color.CYAN.darker(), "0"),
+                        Pair(Color.GREEN.darker(), "0"),
+                        Pair(Color.GRAY, "0"),
+                    ),
+                ),
+                MultiSummaryFrame.Row(
+                    "WEST",
+                    listOf(
+                        Pair(Color.RED, "15"),
+                        Pair(Color.BLUE, "71"),
+                        Pair(Color.ORANGE, "15"),
+                        Pair(Color.CYAN.darker(), "0"),
+                        Pair(Color.GREEN.darker(), "2"),
+                        Pair(Color.GRAY, "1"),
+                    ),
+                ),
+                MultiSummaryFrame.Row(
+                    "NORTH",
+                    listOf(
+                        Pair(Color.RED, "2"),
+                        Pair(Color.BLUE, "0"),
+                        Pair(Color.ORANGE, "1"),
+                        Pair(Color.CYAN.darker(), "0"),
+                        Pair(Color.GREEN.darker(), "0"),
+                        Pair(Color.GRAY, "0"),
+                    ),
+                ),
+            ).asOneTimePublisher(),
+        )
+        frame.setSize(512, 256)
+        compareRendering("MultiSummaryFrame", "ShorterHeaderColumn", frame)
+    }
 }
