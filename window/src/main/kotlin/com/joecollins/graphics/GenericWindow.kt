@@ -19,9 +19,12 @@ import java.awt.Toolkit
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.ClipboardOwner
 import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.SystemFlavorMap
 import java.awt.datatransfer.Transferable
 import java.awt.datatransfer.UnsupportedFlavorException
 import java.awt.image.BufferedImage
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.Properties
@@ -86,15 +89,25 @@ class GenericWindow<T : JPanel> constructor(private val panel: T, title: String)
             }
         }
 
+        // On macOS, DataFlavor.imageFlavor puts TIFF bytes under public.png (JDK-8313706), which browsers can't decode,
+        // so we encode the PNG ourselves and map it directly to the native PNG type
+        private val pngFlavor: DataFlavor by lazy {
+            DataFlavor("image/png;class=java.io.InputStream", "PNG image").also {
+                val map = SystemFlavorMap.getDefaultFlavorMap() as SystemFlavorMap
+                map.addUnencodedNativeForFlavor(it, "PNG")
+                map.addFlavorForUnencodedNative("PNG", it)
+            }
+        }
+
         private fun copyImageToClipboard(panel: JPanel) {
-            val img = generateImage(panel)
+            val png = ByteArrayOutputStream().also { ImageIO.write(generateImage(panel), "png", it) }.toByteArray()
             val transferableImage: Transferable = object : Transferable {
-                override fun getTransferDataFlavors(): Array<DataFlavor> = arrayOf(DataFlavor.imageFlavor)
+                override fun getTransferDataFlavors(): Array<DataFlavor> = arrayOf(pngFlavor)
 
-                override fun isDataFlavorSupported(flavor: DataFlavor): Boolean = DataFlavor.imageFlavor.equals(flavor)
+                override fun isDataFlavorSupported(flavor: DataFlavor): Boolean = pngFlavor.equals(flavor)
 
-                override fun getTransferData(flavor: DataFlavor): Any = if (DataFlavor.imageFlavor.equals(flavor)) {
-                    img
+                override fun getTransferData(flavor: DataFlavor): Any = if (pngFlavor.equals(flavor)) {
+                    ByteArrayInputStream(png)
                 } else {
                     throw UnsupportedFlavorException(flavor)
                 }
