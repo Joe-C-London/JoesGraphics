@@ -18,6 +18,7 @@ class SankeyScreen private constructor(frame: SankeyFrame, title: Flow.Publisher
             title: Flow.Publisher<String>,
             prevPartyOrder: Flow.Publisher<List<Party>>? = null,
             currPartyOrder: Flow.Publisher<List<Party>>? = null,
+            headerLabels: Flow.Publisher<Pair<String, String>?>? = null,
         ): SankeyScreen {
             val leftItems = prevWinners.map { it.values.distinct().sortedBy { it.abbreviation } }
                 .run { if (prevPartyOrder == null) this else merge(prevPartyOrder) { p, o -> o + p.filterNot { it in o } } }
@@ -36,6 +37,7 @@ class SankeyScreen private constructor(frame: SankeyFrame, title: Flow.Publisher
                 leftColor = { color },
                 rightLabel = { count -> "$abbreviation: $count" },
                 rightColor = { color },
+                headerLabels = headerLabels,
             )
             val altText = leftItems.merge(rightItems) { l, r -> l to r }.merge(transfers) { (left, right), t ->
                 (left + listOf(null)).flatMap { l ->

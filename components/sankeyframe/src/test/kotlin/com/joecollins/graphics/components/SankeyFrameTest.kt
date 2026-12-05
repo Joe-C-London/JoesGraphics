@@ -173,4 +173,42 @@ class SankeyFrameTest {
         )
         compareRendering("SankeyFrame", "Updates-6", frame)
     }
+
+    @Test
+    fun testHeaderLabels() {
+        val lib = "LIB" to Color.RED
+        val pc = "PC" to Color.BLUE
+        val ndp = "NDP" to Color.ORANGE
+        val bq = "BQ" to Color.CYAN
+        val ref = "REF" to Color.GREEN.darker().darker()
+        val ind = "IND" to Color.DARK_GRAY
+
+        val parties1988 = listOf(pc, lib, ndp)
+        val parties1993 = listOf(pc, lib, bq, ref, ndp, ind)
+        val transfers = mapOf(
+            (pc to ref) to 35,
+            (ndp to lib) to 17,
+            (pc to lib) to 79,
+            (ndp to ndp) to 9,
+            (ndp to ref) to 17,
+            (lib to lib) to 81,
+            (pc to pc) to 2,
+            (pc to bq) to 52,
+            (pc to ind) to 1,
+            (lib to bq) to 2,
+        )
+        val frame = SankeyFrame.create(
+            parties1988.asOneTimePublisher(),
+            parties1993.asOneTimePublisher(),
+            transfers.asOneTimePublisher(),
+            { count -> "$first: $count" },
+            { second },
+            { count -> "$first: $count" },
+            { second },
+            "SEAT CHANGES".asOneTimePublisher(),
+            headerLabels = ("1988" to "1993").asOneTimePublisher(),
+        )
+        frame.setSize(1024, 512)
+        compareRendering("SankeyFrame", "HeaderLabels-1", frame)
+    }
 }

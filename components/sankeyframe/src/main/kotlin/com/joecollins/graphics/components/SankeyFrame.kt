@@ -4,6 +4,7 @@ import com.joecollins.graphics.utils.ColorUtils
 import com.joecollins.graphics.utils.StandardFont
 import com.joecollins.pubsub.Subscriber
 import com.joecollins.pubsub.Subscriber.Companion.eventQueueWrapper
+import com.joecollins.pubsub.map
 import com.joecollins.pubsub.mapElements
 import com.joecollins.pubsub.merge
 import java.awt.Color
@@ -18,7 +19,7 @@ import javax.swing.JPanel
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-class SankeyFrame private constructor(header: Flow.Publisher<out String?>, panel: JPanel) : GraphicsFrame(header) {
+class SankeyFrame private constructor(header: Flow.Publisher<out String?>, headerLabels: Flow.Publisher<out Map<HeaderLabelLocation, String?>>?, panel: JPanel) : GraphicsFrame(header, headerLabelsPublisher = headerLabels) {
 
     init {
         addCenter(panel)
@@ -34,6 +35,7 @@ class SankeyFrame private constructor(header: Flow.Publisher<out String?>, panel
             rightLabel: R.(Int) -> String,
             rightColor: R.() -> Color,
             header: Flow.Publisher<out String?>,
+            headerLabels: Flow.Publisher<out Pair<String, String>?>? = null,
         ): SankeyFrame {
             val panel = SankeyPanel<L, R>()
             leftItems.merge(transfers) { items, t -> items.map { i -> i to t.filterKeys { it.first == i }.values.sum() } }
@@ -43,7 +45,7 @@ class SankeyFrame private constructor(header: Flow.Publisher<out String?>, panel
                 .mapElements { (item, count) -> SankeyPanel.Item(item, item.rightLabel(count), item.rightColor()) }
                 .subscribe(Subscriber(eventQueueWrapper { panel.right = it }))
             transfers.subscribe(Subscriber(eventQueueWrapper { panel.transfers = it }))
-            return SankeyFrame(header, panel)
+            return SankeyFrame(header, headerLabels?.map { mapOf(HeaderLabelLocation.LEFT to it?.first, HeaderLabelLocation.RIGHT to it?.second) }, panel)
         }
     }
 
