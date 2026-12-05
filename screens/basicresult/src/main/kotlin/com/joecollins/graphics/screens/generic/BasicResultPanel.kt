@@ -13,7 +13,8 @@ object BasicResultPanel {
 
     interface KeyTemplate<KT, KPT : PartyOrCoalition> {
         fun toParty(key: KT): KPT
-        fun toMainBarHeader(key: KT, forceSingleLine: Boolean): List<String>
+        fun toMainBarHeader(key: KT, forceSingleLine: Boolean = false): List<String>
+        fun toMainBarHeaderSingleLine(key: KT): String = toMainBarHeader(key, true).first()
         fun toMainAltTextHeader(key: KT): String
         fun partyShape(key: KT): Shape?
         fun incumbentShape(key: KT): Shape?
@@ -73,7 +74,7 @@ object BasicResultPanel {
         } else if (forceSingleLine) {
             listOf(key.name.uppercase())
         } else {
-            listOf(key.name.uppercase(), key.party.name.uppercase())
+            listOf(key.name.uppercase(), "")
         }
 
         override fun toMainAltTextHeader(key: Candidate): String = if (key.name.isBlank()) {

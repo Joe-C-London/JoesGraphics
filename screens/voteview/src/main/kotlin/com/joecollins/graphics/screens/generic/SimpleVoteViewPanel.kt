@@ -507,8 +507,8 @@ class SimpleVoteViewPanel private constructor(
 
         val zeroPct: DT
 
-        fun createBar(keyLabel: List<String>, baseColor: Color, value: CT, total: CT, forcedTotal: CT, numBars: Int, forceSingleLine: Boolean, shape: Shape?): BAR
-        fun createPreferencesBar(keyLabel: List<String>, baseColor: Color, value: CT, total: CT, forcedTotal: CT, numBars: Int, shape: Shape?): BAR
+        fun createBar(keyLabel: List<String>, baseColor: Color, value: CT, total: CT, forcedTotal: CT, numBars: Int, forceSingleLine: Boolean, shape: List<Shape?>): BAR
+        fun createPreferencesBar(keyLabel: String, baseColor: Color, value: CT, total: CT, forcedTotal: CT, numBars: Int, shape: Shape?): BAR
         fun createDiffBar(keyLabel: String, baseColor: Color, value: DT): BAR
         fun createPrevBar(keyLabel: String, baseColor: Color, value: Double): BAR
 
@@ -557,7 +557,7 @@ class SimpleVoteViewPanel private constructor(
             forcedTotal: Int?,
             numBars: Int,
             forceSingleLine: Boolean,
-            shape: Shape?,
+            shape: List<Shape?>,
         ): BarFrameBuilder.BasicBar = createBar(
             keyLabel,
             baseColor,
@@ -571,7 +571,7 @@ class SimpleVoteViewPanel private constructor(
         )
 
         override fun createPreferencesBar(
-            keyLabel: List<String>,
+            keyLabel: String,
             baseColor: Color,
             value: Int?,
             total: Int?,
@@ -579,14 +579,14 @@ class SimpleVoteViewPanel private constructor(
             numBars: Int,
             shape: Shape?,
         ): BarFrameBuilder.BasicBar = createBar(
-            keyLabel,
+            listOf(keyLabel),
             baseColor,
             value,
             forcedTotal,
             numBars,
             total,
             true,
-            shape,
+            listOf(shape),
             "ELECTED",
         )
 
@@ -598,10 +598,10 @@ class SimpleVoteViewPanel private constructor(
             numBars: Int,
             total: Int?,
             forceSingleLine: Boolean,
-            shape: Shape?,
+            shape: List<Shape?>,
             singleBarLabel: String,
         ): BarFrameBuilder.BasicBar = BarFrameBuilder.BasicBar.of(
-            label = keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+            label = keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             color = baseColor,
             value = ((value ?: 0).toDouble() / (forcedTotal ?: 0)).takeUnless { it.isNaN() } ?: 0.0,
             valueLabel = when {
@@ -704,9 +704,9 @@ class SimpleVoteViewPanel private constructor(
             forcedTotal: ClosedRange<Double>,
             numBars: Int,
             forceSingleLine: Boolean,
-            shape: Shape?,
+            shape: List<Shape?>,
         ): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
-            keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+            keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             baseColor,
             value.start,
             value.endInclusive,
@@ -719,7 +719,7 @@ class SimpleVoteViewPanel private constructor(
         )
 
         override fun createPreferencesBar(
-            keyLabel: List<String>,
+            keyLabel: String,
             baseColor: Color,
             value: ClosedRange<Double>,
             total: ClosedRange<Double>,
@@ -727,14 +727,14 @@ class SimpleVoteViewPanel private constructor(
             numBars: Int,
             shape: Shape?,
         ): BarFrameBuilder.DualBar = createBar(
-            keyLabel,
+            listOf(keyLabel),
             baseColor,
             value,
             total,
             forcedTotal,
             numBars,
             true,
-            shape,
+            listOf(shape),
         )
 
         override fun createDiffBar(
@@ -856,7 +856,7 @@ class SimpleVoteViewPanel private constructor(
             forcedTotal: Double,
             numBars: Int,
             forceSingleLine: Boolean,
-            shape: Shape?,
+            shape: List<Shape?>,
         ): BarFrameBuilder.BasicBar = createBar(
             keyLabel,
             baseColor,
@@ -868,7 +868,7 @@ class SimpleVoteViewPanel private constructor(
         )
 
         override fun createPreferencesBar(
-            keyLabel: List<String>,
+            keyLabel: String,
             baseColor: Color,
             value: Double,
             total: Double,
@@ -876,12 +876,12 @@ class SimpleVoteViewPanel private constructor(
             numBars: Int,
             shape: Shape?,
         ): BarFrameBuilder.BasicBar = createBar(
-            keyLabel,
+            listOf(keyLabel),
             baseColor,
             value,
             numBars,
             true,
-            shape,
+            listOf(shape),
             "ELECTED",
         )
 
@@ -891,10 +891,10 @@ class SimpleVoteViewPanel private constructor(
             value: Double,
             numBars: Int,
             forceSingleLine: Boolean,
-            shape: Shape?,
+            shape: List<Shape?>,
             singleBarLabel: String,
         ): BarFrameBuilder.BasicBar = BarFrameBuilder.BasicBar.of(
-            label = keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+            label = keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             color = baseColor,
             value = value.takeUnless { it.isNaN() } ?: 0.0,
             valueLabel = when {
@@ -1454,14 +1454,16 @@ class SimpleVoteViewPanel private constructor(
                                 forcedTotal,
                                 it.size,
                                 forceSingleLine,
-                                (if (forceSingleLine) keyTemplate.partyShape(e.key) else null) +
-                                    keyTemplate.incumbentShape(e.key) + (
-                                        when (e.result) {
-                                            CandidateResult.WINNER -> keyTemplate.winnerShape(it.size > doubleLineBarLimit)
-                                            CandidateResult.RUNOFF -> keyTemplate.runoffShape(it.size > doubleLineBarLimit)
-                                            null -> null
-                                        }
-                                        ),
+                                listOf(
+                                    (if (forceSingleLine) keyTemplate.partyShape(e.key) + keyTemplate.incumbentShape(e.key) else null) +
+                                        (
+                                            when (e.result) {
+                                                CandidateResult.WINNER -> keyTemplate.winnerShape(it.size > doubleLineBarLimit)
+                                                CandidateResult.RUNOFF -> keyTemplate.runoffShape(it.size > doubleLineBarLimit)
+                                                null -> null
+                                            }
+                                            ),
+                                ) + (if (forceSingleLine) emptyList() else listOf(keyTemplate.partyShape(e.key) + keyTemplate.incumbentShape(e.key))),
                             )
                         }
                     },
@@ -1519,7 +1521,7 @@ class SimpleVoteViewPanel private constructor(
                         val forcedTotal = it.map { (_, votes) -> votes ?: valueTemplate.zero }.reduceOrNull(valueTemplate::voteCombine) ?: valueTemplate.zero
                         it.map { e ->
                             valueTemplate.createPreferencesBar(
-                                keyTemplate.toMainBarHeader(e.key, true),
+                                keyTemplate.toMainBarHeaderSingleLine(e.key),
                                 keyTemplate.toParty(e.key).color,
                                 e.value,
                                 total,
@@ -1570,7 +1572,7 @@ class SimpleVoteViewPanel private constructor(
                         forcedTotal,
                         entries.size,
                         true,
-                        null,
+                        emptyList(),
                     )
                 }
             }

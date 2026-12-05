@@ -384,7 +384,7 @@ class SeatViewPanel private constructor(
 
         fun prevCombine(value1: PT, value2: PT): PT
 
-        fun createBar(keyLabel: List<String>, baseColor: Color, value: CT, shape: Shape?): BAR
+        fun createBar(keyLabel: List<String>, baseColor: Color, value: CT, shape: List<Shape?>): BAR
 
         fun createPrevBar(keyLabel: String, baseColor: Color, value: PT): BAR
 
@@ -412,8 +412,8 @@ class SeatViewPanel private constructor(
 
         override fun prevCombine(value1: Int, value2: Int): Int = value1 + value2
 
-        override fun createBar(keyLabel: List<String>, baseColor: Color, value: Int, shape: Shape?): BarFrameBuilder.BasicBar = BarFrameBuilder.BasicBar.of(
-            keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+        override fun createBar(keyLabel: List<String>, baseColor: Color, value: Int, shape: List<Shape?>): BarFrameBuilder.BasicBar = BarFrameBuilder.BasicBar.of(
+            keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             baseColor,
             value,
             labelText(value),
@@ -453,8 +453,8 @@ class SeatViewPanel private constructor(
 
         override fun prevCombine(value1: Pair<Int, Int>, value2: Pair<Int, Int>): Pair<Int, Int> = (value1.first + value2.first) to (value1.second + value2.second)
 
-        override fun createBar(keyLabel: List<String>, baseColor: Color, value: Pair<Int, Int>, shape: Shape?): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
-            keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+        override fun createBar(keyLabel: List<String>, baseColor: Color, value: Pair<Int, Int>, shape: List<Shape?>): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
+            keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             baseColor,
             value.first,
             value.second,
@@ -497,8 +497,8 @@ class SeatViewPanel private constructor(
 
         override fun prevCombine(value1: Pair<Int, Int>, value2: Pair<Int, Int>): Pair<Int, Int> = (value1.first + value2.first) to (value1.second + value2.second)
 
-        override fun createBar(keyLabel: List<String>, baseColor: Color, value: Pair<Int, Int>, shape: Shape?): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
-            keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+        override fun createBar(keyLabel: List<String>, baseColor: Color, value: Pair<Int, Int>, shape: List<Shape?>): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
+            keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             baseColor,
             value.second - value.first,
             value.second,
@@ -547,8 +547,8 @@ class SeatViewPanel private constructor(
 
         override fun prevCombine(value1: Int, value2: Int): Int = value1 + value2
 
-        override fun createBar(keyLabel: List<String>, baseColor: Color, value: IntRange, shape: Shape?): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
-            keyLabel.mapIndexed { index, s -> s to (if (index == 0) shape else null) },
+        override fun createBar(keyLabel: List<String>, baseColor: Color, value: IntRange, shape: List<Shape?>): BarFrameBuilder.DualBar = BarFrameBuilder.DualBar.of(
+            keyLabel.zip(shape + List((keyLabel.size - shape.size).coerceAtLeast(0)) { null }),
             baseColor,
             value.first,
             value.last,
@@ -825,7 +825,7 @@ class SeatViewPanel private constructor(
         private fun createFrame(): BarFrame {
             val forceSingleLine = current.seats.map { it.size > 10 }
             val bars = currEntries.merge(forceSingleLine) { c, sl ->
-                c.map { seatTemplate.createBar(keyTemplate.toMainBarHeader(it.key, sl), keyTemplate.toParty(it.key).color, it.value, if (it.result == Result.WINNER) keyTemplate.winnerShape(sl) else null) }
+                c.map { seatTemplate.createBar(keyTemplate.toMainBarHeader(it.key, sl), keyTemplate.toParty(it.key).color, it.value, listOf(if (it.result == Result.WINNER) keyTemplate.winnerShape(sl) else null, keyTemplate.partyShape(it.key))) }
             }
             val max = current.totalSeats?.let { totalSeats ->
                 winningLine?.let { line ->
@@ -848,7 +848,7 @@ class SeatViewPanel private constructor(
         private fun createClassificationFrame(): BarFrame? {
             return partyClassification?.header?.let { classificationHeader ->
                 val bars = (classificationEntries ?: return@let null).map { c ->
-                    c.map { seatTemplate.createBar(listOf(it.key.name.uppercase()), it.key.color, it.value, null) }
+                    c.map { seatTemplate.createBar(listOf(it.key.name.uppercase()), it.key.color, it.value, emptyList()) }
                 }
                 val max = current.totalSeats?.let { t -> t.map { it * 2 / 3 } }
                 return createBarFrame(
